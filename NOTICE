@@ -24,7 +24,7 @@ device/firmware):
   - xbl_s_devprg_ns.melf (Qualcomm/Lenovo EDL programmer)
   - recovery/root/vendor/** (vendor libraries, HAL binaries and touch
     firmware owned by Lenovo/Qualcomm/Novatek)
-See docs/提取-专有文件.md.
+See docs/专有文件提取.md.
 
 AI assistance (disclosed): GLM-5.3-Flash and DeepSeek Flash contributed code
 and documentation under human direction; the human owner made all decisions

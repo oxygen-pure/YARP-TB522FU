@@ -50,9 +50,9 @@ YARP 本体的版权。
 
 联想/高通/Novatek 的固件、vendor 库、HAL 二进制、触摸固件与 EDL programmer
 （`xbl_s_devprg_ns.melf`）属于原厂资产；构建前由用户从自己的设备/固件包提取
-（见 `docs/提取-专有文件.md`）。
+（见 `docs/专有文件提取.md`）。
 
 ## 6. 本项目修改
 
 设备树/脚本的本地修改以 Apache-2.0 提交（保留上游文件的原有 SPDX）；
-修复内容见 `docs/成果与验证.md`。
+修复内容见 `docs/ktz8869b-重启循环.md`。
