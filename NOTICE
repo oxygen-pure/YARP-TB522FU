@@ -1,0 +1,31 @@
+YARP recovery device tree for Lenovo Y900 13 (TB522FU / mojito)
+Copyright (c) 2026 Oxygen <oxygen5902@outlook.com>
+
+YARP (Yet Another Recovery Project) itself is developed by the TWRP-Test
+organization (https://github.com/TWRP-Test) on top of Team Win Recovery
+Project (TWRP). This repository only contains the TB522FU device tree and
+local fixes; it does not claim copyright over YARP.
+
+This device tree is based on:
+  lanweikayu/android_device_lenovo_TB522FU (branch twrp-16.0, commit 2ed9572),
+  Apache-2.0, maintained by coolapk@lwky.
+Upstream chain: polygraphene/android_device_lenovo_TB322FC (Y700 gen4) and
+  kmiit/twrp_device_oplus_sm87xx; original authors and notices are preserved
+  in the source files.
+
+Built against TWRP-Test / Team Win Recovery Project (GPL; recovery source
+@06dee256, manifest @814b553, AOSP android-16.0.0_r1); the recovery binary is
+a GPL derivative and its source is the pinned branches plus this device tree.
+The complete upstream list (device-tree lineage, same-platform reference
+trees, EDL tool) is in THIRD_PARTY.md.
+
+Excluded from this repository (not redistributable; extract from your own
+device/firmware):
+  - xbl_s_devprg_ns.melf (Qualcomm/Lenovo EDL programmer)
+  - recovery/root/vendor/** (vendor libraries, HAL binaries and touch
+    firmware owned by Lenovo/Qualcomm/Novatek)
+See docs/提取-专有文件.md.
+
+AI assistance (disclosed): GLM-5.3-Flash and DeepSeek Flash contributed code
+and documentation under human direction; the human owner made all decisions
+and performed all on-device operations.

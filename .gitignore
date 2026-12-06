@@ -1,0 +1,5 @@
+# 专有固件/厂商文件（从自己的设备或固件包提取，不随本仓库分发）
+xbl_s_devprg_ns.melf
+recovery/root/vendor/
+*.img
+*.melf

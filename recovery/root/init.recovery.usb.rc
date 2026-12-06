@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# TB522FU / SM8750 recovery USB for ADB + userspace fastbootd
+#
+
+on init
+    setprop sys.usb.configfs 1
+
+on property:ro.boot.usbcontroller=*
+    setprop sys.usb.controller ${ro.boot.usbcontroller}
+
+# TWRP startupArgs sets configfs=0 briefly when entering --fastboot; force it back.
+on property:sys.usb.configfs=0
+    setprop sys.usb.configfs 1
+
+on fs
+    setprop sys.usb.configfs 1
+    wait /sys/bus/platform/devices/a600000.ssusb/mode 5
+    write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
+    write /sys/class/usb_role/a600000.ssusb-role-switch/role device
+    wait /sys/class/udc/${sys.usb.controller} 5
+    mkdir /config/usb_gadget/g1/functions/ffs.mtp
+    mkdir /dev/usb-ffs/mtp 0770 shell system
+
+service twrp_fastboot_usb /system/bin/sh /system/bin/twrp_fastboot_usb.sh
+    user root
+    group root system
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+on property:init.svc.adbd=stopped
+    setprop sys.usb.ffs.ready 0
+
+# Full cleanup of multi-function leftovers
+on property:sys.usb.config=none && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
+    stop adbd
+    stop fastbootd
+    stop twrp_fastboot_usb
+    setprop sys.usb.ffs.ready 0
+    setprop sys.usb.ffs.mtp.ready 0
+    write /config/usb_gadget/g1/bDeviceClass 0
+    write /config/usb_gadget/g1/bDeviceSubClass 0
+    write /config/usb_gadget/g1/bDeviceProtocol 0
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    rm /config/usb_gadget/g1/configs/b.1/f3
+    write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
+    write /sys/class/usb_role/a600000.ssusb-role-switch/role device
+    setprop sys.usb.state ${sys.usb.config}
+
+# userspace fastbootd
+on property:sys.usb.config=fastboot
+    setprop sys.usb.configfs 1
+    setprop sys.usb.ffs.ready 0
+    start vendor.boot-qti
+    start vendor.health-default
+    write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
+    write /sys/class/usb_role/a600000.ssusb-role-switch/role device
+    # clear leftover function links before stock init.rc binds
+    write /config/usb_gadget/g1/UDC "none"
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    rm /config/usb_gadget/g1/configs/b.1/f3
+    start fastbootd
+    start twrp_fastboot_usb
+
+# Re-bind after FunctionFS descriptors are ready
+on property:sys.usb.ffs.ready=1 && property:sys.usb.config=fastboot && property:sys.usb.configfs=1
+    start twrp_fastboot_usb
+
+# MTP
+on property:sys.usb.config=mtp && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
+    mkdir /config/usb_gadget/g1/functions/ffs.mtp
+    mkdir /dev/usb-ffs/mtp 0770 shell system
+    mount functionfs mtp /dev/usb-ffs/mtp uid=1024,gid=1024,rmode=0770,fmode=0660,no_disconnect=1
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/idVendor 0x18D1
+    write /config/usb_gadget/g1/idProduct 0x4EE1
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp"
+    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
+    write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
+    write /sys/class/usb_role/a600000.ssusb-role-switch/role device
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state ${sys.usb.config}
+
+on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+    start adbd
+
+on property:sys.usb.ffs.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
+    mkdir /config/usb_gadget/g1/functions/ffs.mtp
+    mkdir /dev/usb-ffs/mtp 0770 shell system
+    mount functionfs mtp /dev/usb-ffs/mtp uid=1024,gid=1024,rmode=0770,fmode=0660,no_disconnect=1
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/idVendor 0x18D1
+    write /config/usb_gadget/g1/idProduct 0x4EE2
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
+    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
+    write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
+    write /sys/class/usb_role/a600000.ssusb-role-switch/role device
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state ${sys.usb.config}

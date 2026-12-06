@@ -1,0 +1,20 @@
+# Charger
+ro.charger.enable_suspend=true
+
+# FUSE passthrough
+persist.sys.fuse.passthrough.enable=true
+
+# Display
+ro.sf.lcd_density=400
+
+# For keymint to properly start.
+vendor.gatekeeper.is_security_level_spu=1
+
+# Recovery USB IDs used by bootable/recovery/etc/init.rc
+# (idProduct written as 0x${ro.recovery.usb.*.pid})
+ro.recovery.usb.vid=18D1
+ro.recovery.usb.adb.pid=D001
+ro.recovery.usb.fastboot.pid=4EE0
+
+# Fallback controller name (also set from ro.boot.usbcontroller at runtime)
+sys.usb.controller=a600000.dwc3
