@@ -60,6 +60,9 @@ adb shell "su -c 'dd if=/data/local/tmp/recovery.img of=/dev/block/by-name/recov
 - 镜像只带 ramdisk（kernel_size=0），内核跟你的原厂固件走；2.5.10.x 已验证，
   更老的 2.0.x 没试过。
 - 仓库不含任何联想/高通的二进制；这是合规要求，不是漏传。
+  `recovery/root/vendor/etc/` 下少量必需文本配置随仓库提供（自写的
+  `init/mojito-recovery.rc`、ueventd/VINTF 等），见
+  [docs/专有文件提取.md](docs/专有文件提取.md)。
 
 ## 致谢
 

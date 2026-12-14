@@ -1,0 +1,126 @@
+# Recovery secure services for the Lenovo Legion Y900 13 (mojito).
+#
+# The binaries are the stock ZUXOS ones (this directory used to carry one rc
+# per service with /vendor paths). They run from /twrplib, which
+# mojito-stage.sh binds to the ramdisk /vendor and /odm before the recovery
+# mounts the installed partitions over /vendor and /odm, so:
+#   1. the services always exec the ramdisk copies of the stock binaries,
+#   2. their binary paths sit outside /vendor and /odm, which keeps the
+#      servicemanager VINTF-partition check from rejecting their
+#      registration (the mounted 093 vendor manifest does not declare the
+#      SPU credential HALs).
+# All services are disabled here and started by init.recovery.qcom.rc.
+
+service vendor.qseecomd /twrplib/vendor/bin/qseecomd
+    socket notify-topology stream 660 system drmrpc
+    user root
+    group root drmrpc
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+# HLOS Mink opener. Weaver's GlobalPlatform client opens its trusted app
+# through it; without it the credential decrypt fails at the Weaver key size.
+service vendor.minkdaemon /twrplib/vendor/bin/hlosminkdaemon
+    user system
+    group system
+    socket hlos_mink_opener stream 0660 system system
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.boot-qti /twrplib/vendor/bin/hw/android.hardware.boot-service.qti
+    class early_hal
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    seclabel u:r:recovery:s0
+
+service vendor.gatekeeper_default /twrplib/vendor/bin/hw/android.hardware.gatekeeper-service-qti
+    user system
+    group system
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+on property:vendor.gatekeeper.is_security_level_spu=0
+    enable vendor.gatekeeper_default
+
+service vendor.gatekeeper_spu /twrplib/vendor/bin/hw/android.hardware.gatekeeper-service-spu-qti
+    user system
+    group system
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+on property:vendor.gatekeeper.is_security_level_spu=1
+    enable vendor.gatekeeper_spu
+
+service vendor.keymint-qti /twrplib/vendor/bin/hw/android.hardware.security.keymint-service-qti
+    user system
+    group system drmrpc
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.keymint-spu-qti /twrplib/vendor/bin/hw/android.hardware.security.keymint-service-spu-qti
+    user system
+    group system drmrpc
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.spu_weaver /twrplib/vendor/bin/hw/android.hardware.weaver-service-spu-qti
+    user system
+    group system drmrpc
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    class hal
+    seclabel u:r:recovery:s0
+on init && property:ro.boot.product.vendor.sku=sun
+    enable vendor.spu_weaver
+
+service vendor.health-default /twrplib/vendor/bin/hw/android.hardware.health-service.qti
+    class hal
+    user root
+    group root
+    capabilities WAKE_ALARM BLOCK_SUSPEND
+    file /dev/kmsg w
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    seclabel u:r:recovery:s0
+service vendor.charger /twrplib/vendor/bin/hw/android.hardware.health-service.qti --charger
+    class charger
+    user root
+    group root wakelock input graphics
+    capabilities SYS_BOOT WAKE_ALARM BLOCK_SUSPEND
+    file /dev/kmsg w
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    seclabel u:r:recovery:s0
+
+service vendor.spdaemon /twrplib/vendor/bin/spdaemon
+    user system
+    group system
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    shutdown critical
+    seclabel u:r:recovery:s0
+
+service vendor.sec_nvm /twrplib/vendor/bin/sec_nvm
+    user system
+    group system
+    setenv LD_LIBRARY_PATH /twrplib/vendor/lib64:/twrplib/vendor/lib64/hw:/twrplib/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service prepdecrypt.vendor /twrplib/vendor/bin/prepdecrypt.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+# spdaemon needs the persist sub-directories before it starts.
+on fs
+    mkdir /mnt/vendor/persist/secnvm 0770 system system
+    mkdir /mnt/vendor/persist/spudc 0770 system system
+    mkdir /mnt/vendor/spunvm 0660 system system
+on post-fs
+    mkdir /mnt/vendor/persist/iar_db 0770 system system
